@@ -7,6 +7,7 @@ Recebe uma maquina de turing e uma entrada `(M, w)` e responde se `M` aceita `w`
 ### Problema da Aceitação em Número ímpar de Passos (PANIP)
 Recebe uma maquina de turing e uma entrada `(M, w)` e responde se `M` aceita `w` com um numero impar de passos.
 
+## Redução
 
 Para fazer a redução primeiro podemos manter a palavra `w` do PANIP igual ao `w`, neste caso iremos mexer exclusivamente na maquina M.
 
