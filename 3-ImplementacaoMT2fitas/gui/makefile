@@ -1,5 +1,5 @@
 CXX = g++
-CXXFLAGS = -std=c++20 -Wall -Wextra $(shell pkg-config --cflags Qt6Widgets)
+CXXFLAGS = -std=c++20 -Wall -Wextra -fPIC $(shell pkg-config --cflags Qt6Widgets)
 LIBS = $(shell pkg-config --libs Qt6Widgets)
 TARGET = simulador_gui
 SRCS = main_gui.cpp parser.cpp ../fita.cpp
