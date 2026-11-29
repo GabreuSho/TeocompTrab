@@ -1,0 +1,5 @@
+// erro esperado: linha 5, transicao repetida
+inicial: q0
+aceita: qA
+q0 @ _ -> q0 @ _ D P
+q0 @ _ -> qA @ _ P P

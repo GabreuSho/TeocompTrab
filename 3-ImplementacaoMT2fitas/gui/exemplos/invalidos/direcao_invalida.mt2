@@ -1,0 +1,4 @@
+// erro esperado: linha 4, direcao invalida
+inicial: q0
+aceita: qA
+q0 @ _ -> qA @ _ X P

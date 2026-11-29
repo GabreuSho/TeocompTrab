@@ -1,0 +1,12 @@
+// Escreve a entrada binaria invertida na fita 2
+// aceita: (vazia)  01 (10)  1011 (1101)
+// rejeita: a 0a1
+inicial: q0
+aceita: qA
+q0 @ _ -> d @ _ D P
+d 0 _ -> d 0 _ D P
+d 1 _ -> d 1 _ D P
+d _ _ -> e _ _ E P
+e 0 _ -> e 0 0 E D
+e 1 _ -> e 1 1 E D
+e @ _ -> qA @ _ P P

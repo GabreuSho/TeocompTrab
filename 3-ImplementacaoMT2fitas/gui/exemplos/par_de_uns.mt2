@@ -1,0 +1,9 @@
+// Aceita quantidade par de 1s (teste 4 da main)
+inicial: q0
+aceita: qA
+q0 @ _ -> par @ _ D P
+par 0 _ -> par 0 _ D P
+par 1 _ -> impar 1 _ D P
+impar 0 _ -> impar 0 _ D P
+impar 1 _ -> par 1 _ D P
+par _ _ -> qA _ _ P P

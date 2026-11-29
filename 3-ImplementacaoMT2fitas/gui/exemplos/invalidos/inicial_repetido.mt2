@@ -1,0 +1,4 @@
+// erro esperado: linha 3, inicial: repetido
+inicial: q0
+inicial: q1
+aceita: qA

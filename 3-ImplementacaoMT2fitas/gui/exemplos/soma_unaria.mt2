@@ -1,0 +1,10 @@
+// Soma unaria: 1^m+1^n deixa 1^(m+n) na fita 2
+// aceita: + (fita 2 vazia)  1+1 (11)  11+111 (11111)
+// rejeita: (vazia) 11 1+1+1
+inicial: q0
+aceita: qA
+q0 @ _ -> s @ _ D P
+s 1 _ -> s 1 1 D D
+s + _ -> t + _ D P
+t 1 _ -> t 1 1 D D
+t _ _ -> qA _ _ P P

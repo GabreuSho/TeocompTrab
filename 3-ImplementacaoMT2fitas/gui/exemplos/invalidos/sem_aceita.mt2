@@ -1,0 +1,3 @@
+// erro esperado: faltou 'inicial:' ou 'aceita:'
+inicial: q0
+q0 @ _ -> q0 @ _ P P

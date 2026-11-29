@@ -1,0 +1,6 @@
+// Mover para a esquerda na celula 0 deve manter a cabeca no lugar
+// aceita: qualquer entrada, em 2 passos, com as cabecas na celula 0
+inicial: q0
+aceita: qA
+q0 @ _ -> q1 @ X E E
+q1 @ X -> qA @ X P P

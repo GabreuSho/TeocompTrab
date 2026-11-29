@@ -14,3 +14,8 @@ clean:
 run: $(TARGET)
 	./$(TARGET)
 
+# compila e abre a interface grafica (requer Qt6)
+gui:
+	$(MAKE) -C gui run
+
+.PHONY: gui
