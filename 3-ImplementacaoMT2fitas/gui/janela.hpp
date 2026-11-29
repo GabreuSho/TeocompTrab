@@ -221,9 +221,12 @@ private:
     atualizar();
   }
 
+  // Celula vazia nas colunas de simbolo (le/escreve) vale como branco.
   QString celula(int l, int c) const {
     auto *i = tabela_->item(l, c);
-    return i ? i->text().trimmed() : QString();
+    const QString t = i ? i->text().trimmed() : QString();
+    const bool ehSimbolo = c == 1 || c == 2 || c == 4 || c == 5;
+    return t.isEmpty() && ehSimbolo ? QString("_") : t;
   }
 
   // As regras vem primeiro para que "linha N" do erro seja a linha N da tabela.
@@ -247,7 +250,8 @@ private:
         for (int c = 0; c < 8; ++c)
           if (celula(l, c).isEmpty() || celula(l, c).contains(' '))
             throw std::runtime_error("linha " + std::to_string(l + 1) +
-                                     ": célula vazia ou com espaço");
+                                     ": estado ou movimento vazio, ou "
+                                     "célula com espaço");
         if (celula(l, 0).startsWith("//"))
           throw std::runtime_error("linha " + std::to_string(l + 1) +
                                    ": estado não pode começar com //");
@@ -258,6 +262,7 @@ private:
       status_->setText("Erro: " + QString::fromUtf8(e.what()));
       return false;
     }
+    preencherTabela(); // mostra "_" onde a celula estava vazia
     iniciar();
     return true;
   }

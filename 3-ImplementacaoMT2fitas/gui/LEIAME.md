@@ -28,7 +28,8 @@ rejeita. A interface para após 1.000.000 de passos.
 
 Dê dois cliques numa célula para editar, ou use `+ Transição`/`− Transição`.
 `Aplicar` valida e reinicia a simulação; `Salvar...` grava um `.mt2` (os
-comentários do arquivo original não são mantidos).
+comentários do arquivo original não são mantidos). Célula vazia em
+`Lê` ou `Escreve` vale como branco (`_`).
 
 ## Máquinas de teste
 
