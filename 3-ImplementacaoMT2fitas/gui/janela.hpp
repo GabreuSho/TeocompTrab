@@ -88,13 +88,48 @@ public:
     tabela_->setHorizontalHeaderLabels({"Estado", "Lê 1", "Lê 2", "Próximo",
                                         "Escreve 1", "Escreve 2", "Move 1",
                                         "Move 2"});
-    tabela_->setEditTriggers(QAbstractItemView::NoEditTriggers);
     tabela_->setSelectionBehavior(QAbstractItemView::SelectRows);
     tabela_->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
     v->addWidget(tabela_, 1);
 
+    auto *ed = new QHBoxLayout;
+    ed->addWidget(new QLabel("Inicial:"));
+    ed->addWidget(inicial_);
+    ed->addWidget(new QLabel("Aceita:"));
+    ed->addWidget(aceita_);
+    for (auto *b : {mais_, menos_, aplicar_, salvar_})
+      ed->addWidget(b);
+    v->addLayout(ed);
+    inicial_->setObjectName("inicial");
+    aceita_->setObjectName("aceita");
+    tabela_->setObjectName("tabela");
+
+    connect(tabela_, &QTableWidget::cellDoubleClicked, this,
+            [this] { pausar(); });
+    connect(tabela_, &QTableWidget::itemChanged, this, [this] { editou(); });
+    connect(inicial_, &QLineEdit::textEdited, this, [this] { editou(); });
+    connect(aceita_, &QLineEdit::textEdited, this, [this] { editou(); });
+    connect(mais_, &QPushButton::clicked, this, [this] {
+      const int n = tabela_->rowCount();
+      tabela_->insertRow(n);
+      for (int c = 0; c < 8; ++c)
+        tabela_->setItem(n, c, new QTableWidgetItem);
+      tabela_->setCurrentCell(n, 0);
+      editou();
+    });
+    connect(menos_, &QPushButton::clicked, this, [this] {
+      if (tabela_->currentRow() < 0)
+        return;
+      tabela_->removeRow(tabela_->currentRow());
+      editou();
+    });
+    connect(aplicar_, &QPushButton::clicked, this, [this] { aplicar(); });
+    connect(salvar_, &QPushButton::clicked, this, [this] { salvar(); });
+
     connect(abrir, &QPushButton::clicked, this, [this] {
       pausar();
+      if (!podeDescartar())
+        return;
       auto f = QFileDialog::getOpenFileName(this, "Abrir máquina", "exemplos",
                                             "Máquina de 2 fitas (*.mt2)");
       QString erro;
@@ -134,27 +169,125 @@ public:
     }
     try {
       std::istringstream in(arq.readAll().toStdString());
-      Descricao d = lerMaquina(in);
-      auto mt = std::make_unique<TwoTapeMT>(' ', d.inicial, d.aceita);
-      for (const auto &r : d.regras)
-        mt->addTransition(r.de, r.l1, r.l2, {r.para, r.e1, r.e2, r.m1, r.m2});
-      f1_->mostrar(nullptr);
-      f2_->mostrar(nullptr);
-      mt_ = std::move(mt);
-      desc_ = std::move(d);
+      usar(lerMaquina(in));
     } catch (const std::exception &e) {
       *erro = QString::fromUtf8(e.what());
       return false;
     }
     arquivo_->setText(QFileInfo(caminho).fileName());
     preencherTabela();
+    naoSalvo_ = false;
     palavra_.clear();
     entrada_->clear();
     iniciar();
     return true;
   }
 
+  // Grava a maquina em uso; chame aplicar() antes se houver edicao pendente.
+  bool salvarEm(const QString &caminho) {
+    QSaveFile arq(caminho);
+    if (!arq.open(QIODevice::WriteOnly))
+      return false;
+    arq.write(textoDaTabela().toUtf8());
+    if (!arq.commit())
+      return false;
+    naoSalvo_ = false;
+    arquivo_->setText(QFileInfo(caminho).fileName());
+    return true;
+  }
+
+protected:
+  void closeEvent(QCloseEvent *e) override {
+    pausar();
+    if (podeDescartar())
+      e->accept();
+    else
+      e->ignore();
+  }
+
 private:
+  bool podeDescartar() {
+    return !naoSalvo_ ||
+           QMessageBox::question(this, "Alterações não salvas",
+                                 "Descartar as alterações da máquina?") ==
+               QMessageBox::Yes;
+  }
+
+  void editou() {
+    if (preenchendo_)
+      return;
+    pausar();
+    sujo_ = naoSalvo_ = true;
+    atualizar();
+  }
+
+  QString celula(int l, int c) const {
+    auto *i = tabela_->item(l, c);
+    return i ? i->text().trimmed() : QString();
+  }
+
+  // As regras vem primeiro para que "linha N" do erro seja a linha N da tabela.
+  QString textoDaTabela() const {
+    QString t;
+    for (int l = 0; l < tabela_->rowCount(); ++l) {
+      QStringList c;
+      for (int k = 0; k < 8; ++k)
+        c << celula(l, k);
+      c.insert(3, "->");
+      t += c.join(' ') + '\n';
+    }
+    return t + "inicial: " + inicial_->text().trimmed() +
+           "\naceita: " + aceita_->text().trimmed() + '\n';
+  }
+
+  bool aplicar() {
+    pausar();
+    try {
+      for (int l = 0; l < tabela_->rowCount(); ++l) {
+        for (int c = 0; c < 8; ++c)
+          if (celula(l, c).isEmpty() || celula(l, c).contains(' '))
+            throw std::runtime_error("linha " + std::to_string(l + 1) +
+                                     ": célula vazia ou com espaço");
+        if (celula(l, 0).startsWith("//"))
+          throw std::runtime_error("linha " + std::to_string(l + 1) +
+                                   ": estado não pode começar com //");
+      }
+      std::istringstream in(textoDaTabela().toStdString());
+      usar(lerMaquina(in));
+    } catch (const std::exception &e) {
+      status_->setText("Erro: " + QString::fromUtf8(e.what()));
+      return false;
+    }
+    iniciar();
+    return true;
+  }
+
+  void salvar() {
+    if (!aplicar())
+      return;
+    auto f = QFileDialog::getSaveFileName(this, "Salvar máquina", "exemplos",
+                                          "Máquina de 2 fitas (*.mt2)");
+    if (f.isEmpty())
+      return;
+    if (!f.endsWith(".mt2"))
+      f += ".mt2";
+    if (!salvarEm(f))
+      QMessageBox::warning(this, "Erro", "Não foi possível salvar " + f);
+  }
+
+  // Troca a maquina em uso. Se algo lancar excecao, a atual continua valendo.
+  void usar(Descricao d) {
+    auto mt = std::make_unique<TwoTapeMT>(' ', d.inicial, d.aceita);
+    for (const auto &r : d.regras)
+      mt->addTransition(r.de, r.l1, r.l2, {r.para, r.e1, r.e2, r.m1, r.m2});
+    pausar();
+    f1_->mostrar(nullptr);
+    f2_->mostrar(nullptr);
+    mt_ = std::move(mt);
+    desc_ = std::move(d);
+    sujo_ = false;
+  }
+
   QPushButton *botao(const QString &t, const char *nome) {
     auto *b = new QPushButton(t, this);
     b->setObjectName(nome);
@@ -162,8 +295,6 @@ private:
   }
 
   void carregar() {
-    if (!mt_)
-      return;
     pausar();
     const auto w = entrada_->text().toStdString();
     const auto erro = validarEntrada(w);
@@ -171,6 +302,8 @@ private:
       status_->setText(QString::fromStdString(erro));
       return;
     }
+    if (sujo_ && !aplicar())
+      return;
     palavra_ = w;
     iniciar();
   }
@@ -191,7 +324,7 @@ private:
     rodar_->setText("Rodar");
   }
 
-  bool acabou() const { return !mt_ || mt_->halted() || passos_ >= kLimite; }
+  bool acabou() const { return !mt_ || sujo_ || mt_->halted() || passos_ >= kLimite; }
 
   void avancar(long long n) {
     for (; n > 0 && !acabou(); --n) {
@@ -207,13 +340,17 @@ private:
     const bool fim = acabou();
     for (auto *b : {passo_, rodar_, fim_})
       b->setEnabled(!fim);
-    reiniciar_->setEnabled(mt_ != nullptr);
-    carregar_->setEnabled(mt_ != nullptr);
+    reiniciar_->setEnabled(mt_ && !sujo_);
+    carregar_->setEnabled(mt_ || sujo_);
     rodar_->setText(timer_.isActive() ? "Pausar" : "Rodar");
     f1_->update();
     f2_->update();
-    if (!mt_) {
+    if (!mt_ && !sujo_) {
       status_->setText("Abra uma máquina para começar.");
+      return;
+    }
+    if (sujo_) {
+      status_->setText("Máquina editada: clique em Aplicar.");
       return;
     }
     QString r = "em execução";
@@ -249,6 +386,9 @@ private:
   void preencherTabela() {
     auto s = [](char c) { return QString(QLatin1Char(c == ' ' ? '_' : c)); };
     auto m = [](int x) { return QString(x < 0 ? "E" : x > 0 ? "D" : "P"); };
+    preenchendo_ = true;
+    inicial_->setText(QString::fromStdString(desc_.estados[desc_.inicial]));
+    aceita_->setText(QString::fromStdString(desc_.estados[desc_.aceita]));
     tabela_->setRowCount((int)desc_.regras.size());
     int i = 0;
     for (const auto &r : desc_.regras) {
@@ -260,12 +400,16 @@ private:
         tabela_->setItem(i, c, new QTableWidgetItem(cols[c]));
       ++i;
     }
+    preenchendo_ = false;
   }
 
   std::unique_ptr<TwoTapeMT> mt_;
   Descricao desc_;
   std::string palavra_;
   long long passos_ = 0;
+  bool sujo_ = false;        // tabela difere da maquina em uso
+  bool naoSalvo_ = false;    // ha edicao nao gravada em arquivo
+  bool preenchendo_ = false; // ignora itemChanged ao preencher a tabela
   QTimer timer_;
   FitaView *f1_ = new FitaView("Fita 1"), *f2_ = new FitaView("Fita 2");
   QLineEdit *entrada_ = new QLineEdit(this);
@@ -278,4 +422,9 @@ private:
   QPushButton *rodar_ = botao("Rodar", "rodar");
   QPushButton *fim_ = botao("Até o fim", "fim");
   QPushButton *reiniciar_ = botao("Reiniciar", "reiniciar");
+  QLineEdit *inicial_ = new QLineEdit(this), *aceita_ = new QLineEdit(this);
+  QPushButton *mais_ = botao("+ Transição", "mais");
+  QPushButton *menos_ = botao("− Transição", "menos");
+  QPushButton *aplicar_ = botao("Aplicar", "aplicar");
+  QPushButton *salvar_ = botao("Salvar...", "salvar");
 };

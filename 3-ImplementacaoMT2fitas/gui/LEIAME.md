@@ -23,3 +23,9 @@ Cada transição é `estado lê1 lê2 -> próximo escreve1 escreve2 move1 move2`
 `_` é o branco; `E`, `P` e `D` são esquerda, parado e direita. O `@` no início
 da fita 1 é colocado automaticamente. Sem transição aplicável, a máquina
 rejeita. A interface para após 1.000.000 de passos.
+
+## Editar na janela
+
+Dê dois cliques numa célula para editar, ou use `+ Transição`/`− Transição`.
+`Aplicar` valida e reinicia a simulação; `Salvar...` grava um `.mt2` (os
+comentários do arquivo original não são mantidos).
