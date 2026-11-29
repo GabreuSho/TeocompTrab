@@ -70,6 +70,8 @@ public:
       const auto &t = it->second;
       f1_.write(t.w1);
       f2_.write(t.w2);
+      f1_.move(t.m1);
+      f2_.move(t.m2);
       current_ = t.next;
     }
     return Resultado::Timeout;
