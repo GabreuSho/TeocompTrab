@@ -1,0 +1,11 @@
+// a^n b^n, n > 0: empilha X na fita 2 e desconta um por b
+// aceita: ab aabb aaabbb
+// rejeita: (vazia) a b aab abb ba abab
+inicial: q0
+aceita: qA
+q0 @ _ -> m @ Z D D
+m a _ -> c a X D D
+c a _ -> c a X D D
+c b _ -> v b _ P E
+v b X -> v b X D E
+v _ Z -> qA _ Z P P

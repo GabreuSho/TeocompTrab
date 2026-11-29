@@ -1,0 +1,4 @@
+// erro esperado: linha 4, simbolo invalido
+inicial: q0
+aceita: qA
+q0 @ ab -> qA @ _ P P

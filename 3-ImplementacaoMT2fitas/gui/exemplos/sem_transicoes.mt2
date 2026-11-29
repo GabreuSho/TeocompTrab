@@ -1,0 +1,4 @@
+// Nenhuma transicao
+// rejeita: qualquer entrada, em 0 passos
+inicial: q0
+aceita: qA

@@ -1,0 +1,5 @@
+// Nunca para
+// resultado: LIMITE DE PASSOS para qualquer entrada
+inicial: q0
+aceita: qA
+q0 @ _ -> q0 @ _ P P

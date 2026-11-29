@@ -1,0 +1,19 @@
+// Palindromos sobre {a,b}: copia, rebobina a fita 1 e compara ao contrario
+// aceita: (vazia) a aa aba abba
+// rejeita: ab aab abab
+inicial: q0
+aceita: qA
+q0 @ _ -> c @ Z D D
+c a _ -> c a a D D
+c b _ -> c b b D D
+c _ _ -> r _ _ E E
+r a a -> r a a E P
+r a b -> r a b E P
+r b a -> r b a E P
+r b b -> r b b E P
+r @ a -> k @ a D P
+r @ b -> k @ b D P
+r @ Z -> k @ Z D P
+k a a -> k a a D E
+k b b -> k b b D E
+k _ Z -> qA _ Z P P

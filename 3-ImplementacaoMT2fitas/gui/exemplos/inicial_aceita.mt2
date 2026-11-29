@@ -1,0 +1,4 @@
+// Estado inicial igual ao de aceitacao
+// aceita: qualquer entrada, em 0 passos
+inicial: q0
+aceita: q0
